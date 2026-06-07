@@ -4,6 +4,11 @@
 
 #include <boost/circular_buffer.hpp>
 
+// Fix for macOS - math.h defines OVERFLOW as a macro
+#ifdef OVERFLOW
+#undef OVERFLOW
+#endif
+
 
 /*
  * Low-level key queue handling.
