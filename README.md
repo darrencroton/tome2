@@ -1,100 +1,105 @@
-ToME is a [rogue-like](https://en.wikipedia.org/wiki/Roguelike) game.
+# ToME — Tales of Middle-earth
+
+ToME is a [roguelike](https://en.wikipedia.org/wiki/Roguelike) set in Tolkien's Middle-earth, derived from the classic [Angband](https://angband.github.io/angband/) lineage. You descend into deep dungeons, fight monsters, find powerful items, and ultimately confront Morgoth, the original Dark Lord.
+
+This repository is a **macOS port** of the upstream project. It contains compilation fixes and dependency modernisation to build and run cleanly on current macOS (Ventura / Sonoma / Sequoia).
 
 ![Screenshot](/doc/images/screenshot.png)
 
-## Getting Started
+---
+
+## Original Project
+
+This work is based entirely on the upstream **[tome2/tome2](https://github.com/tome2/tome2)** project. Full credit and gratitude go to the original authors and contributors — see [doc/credits.txt](doc/credits.txt) for the full list.
+
+The original codebase is copyright its respective authors. Distribution is permitted for educational, research, and non-profit purposes provided copyright notices are retained (see source file headers).
+
+---
+
+## What's different here
+
+- Fixed compilation on macOS (Big Sur and later): `OVERFLOW` macro conflict with `math.h` in `key_queue.hpp`
+- Modernised CMake compatibility (CMake 4.x)
+- Updated Boost minimum to 1.74.0
+- Unvendored fmt, jsoncons, pcg-cpp — now fetched via CPM at build time
+- Dependency and build warning cleanup
+
+---
+
+## Building on macOS
 
 ### Prerequisites
 
-See below for specific distribution-specific hints, if needed.
+Install dependencies with [Homebrew](https://brew.sh):
 
-You will need to have the following libraries installed on your system
-somewhere where CMake can find them:
+```bash
+brew install cmake boost
+```
 
-- [Boost](https://www.boost.org/)
+For the X11 frontend (optional), install [XQuartz](https://www.xquartz.org). The ncurses terminal frontend (`tome-gcu`) works without it.
 
-Version requirements may vary somewhat, but usually you should be
-aiming for having at least a **recent** version of the above libraries.
+The following libraries are downloaded automatically at build time if not found locally:
 
-### Option 1: Running In-Place
+- [fmt](https://github.com/fmtlib/fmt)
+- [jsoncons](https://github.com/danielaparker/jsoncons)
+- [pcg-cpp](https://github.com/imneme/pcg-cpp)
 
-**This is currently the recommended option**, but it means that you
-don't 'install' ToME as such, you just run it from the build
-directory.
+### Build
 
-To configure for your system, run
+```bash
+cmake .
+make
+```
 
-    $ cmake .
-    $ make
+### Run
 
-You should now be able to run one of the executables in ./src
-to run ToME. For example, you'd run
+The game **must be launched from the repository root** — it looks for data files relative to `./lib`.
 
-    $ ./src/tome-x11
+```bash
+./src/tome-gcu      # terminal / ncurses frontend (recommended on macOS)
+./src/tome-x11      # X11 frontend (requires XQuartz)
+```
 
-to start ToME with the X11 frontend.
+---
 
-**Important:** The current working directory must be at the root of
-the source tree for the above command to run -- if it isn't, then
-you'll get mysterious errors about ToME not being able to find files
-(at best).
+## System-wide install (optional)
 
+```bash
+cmake -DSYSTEM_INSTALL:BOOL=true .
+make
+sudo make install
+```
 
-### Option 2: Installing System-Wide
+After installing you can run `tome-gcu` or `tome-x11` from anywhere.
 
-To configure for your system, run
+---
 
-    $ cmake -DSYSTEM_INSTALL:BOOL=true .
-    $ make
-    $ sudo make install
+## Tests
 
-You can now run ToME from anywhere and it will always use the files
-installed in the system-specific location.
+```bash
+make harness
+./src/harness
+```
 
+Tests use [Bandit](https://github.com/banditcpp/bandit) (BDD) and CppQuickCheck (property-based testing).
 
-## Compiling on Ubuntu
+---
 
-To compile on an Ubuntu install, you'll need at least the 
+## Debug build
 
-- `cmake`
-- `build-essential`
-- `libboost-all-dev`
+```bash
+cmake -DCMAKE_BUILD_TYPE=Debug .
+make
+```
 
-If the following are not installed, they'll be downloaded automatically:
-- `libpcg-cpp-dev`
-- `libjsoncons-dev`
-- `libfmt-dev`
+Debug builds enable ASAN and UBSAN automatically.
 
-packages.
+---
 
-Note for package maintainers: `-DCPM_LOCAL_PACKAGES_ONLY=yes -DUSE_SYSTEM_PCG_RANDOM=yes` will avoid downloading deps automatically.
-See [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) for more details.
+## Package maintainers
 
-Each frontend requires the additional packages listed below:
+To build using only system-provided packages and avoid automatic downloads:
 
-- X11: `libx11-dev`
-- ncurses: `libncurses5-dev`
-
-
-## Compiling on OpenBSD
-
-As of February 2010, the OpenBSD package cmake-2.4.8p2 is too old for
-building ToME. You may need to compile a newer version of CMake.
-
-If you have X11, then a bug in CMake may cause a linker error when
-linking the executable. As a workaround, set the environment variable
-`LDFLAGS` when running CMake. Example:
-
-    $ env LDFLAGS=-L/usr/X11R6/lib cmake .
-    $ make
-
-
-## Compiling on Windows using MinGW
-
-The source **MUST** be unpacked in a directory without spaces in the
-name.
-
-To configure and compile on Windows using MinGW, use the commands
-
-    $ cmake -G "MinGW Makefiles"
-    $ mingw32-make
+```bash
+cmake -DCPM_LOCAL_PACKAGES_ONLY=yes -DUSE_SYSTEM_PCG_RANDOM=yes .
+```
